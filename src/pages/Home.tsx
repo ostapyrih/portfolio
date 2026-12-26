@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { motion, AnimatePresence } from "motion/react";
-import { ArrowRight, ChevronRight, Github, Globe, Linkedin, Mail, Send } from "lucide-react";
+import { ArrowRight, ChevronRight, Github, Globe, Heart, Linkedin, Mail, Send } from "lucide-react";
 import { DATA, hasTelegram, telegramUrl } from "../data/resume";
 import { Badge, BlurFade, Initials, Pill, SectionTitle, SoftBadge } from "../components/ui";
 
@@ -12,7 +12,7 @@ export default function Home() {
     <div className="flex flex-col gap-14">
       {/* Hero */}
       <section className="flex items-center justify-between gap-6">
-        <div className="flex flex-col gap-2">
+        <div className="min-w-0 flex-1 flex flex-col gap-2">
           <BlurFade>
             <h1 className="text-3xl font-bold tracking-tighter sm:text-5xl xl:text-6xl">
               Hi, I'm {DATA.name.split(" ")[0]} 👋
@@ -27,7 +27,7 @@ export default function Home() {
             </p>
           </BlurFade>
         </div>
-        <BlurFade delay={D}>
+        <BlurFade delay={D} className="shrink-0">
           <Avatar />
         </BlurFade>
       </section>
@@ -38,7 +38,7 @@ export default function Home() {
           <SectionTitle>About</SectionTitle>
         </BlurFade>
         <BlurFade delay={D * 4}>
-          <p className="text-pretty text-sm leading-relaxed text-muted sm:text-base">{DATA.summary}</p>
+          <p className="whitespace-pre-line text-pretty text-sm leading-relaxed text-muted sm:text-base">{DATA.summary}</p>
         </BlurFade>
       </section>
 
@@ -127,6 +127,32 @@ export default function Home() {
         </div>
       </section>
 
+      {/* Open source */}
+      <section id="open-source" className="flex flex-col gap-8">
+        <BlurFade delay={D * 12}>
+          <div className="flex flex-col items-center gap-3 text-center">
+            <Pill>Open Source</Pill>
+            <h2 className="text-3xl font-bold tracking-tighter sm:text-5xl">Open-source projects</h2>
+            <p className="max-w-[560px] text-muted md:text-lg">
+              Independent projects across embedded systems, private communication and realistic game simulations.
+            </p>
+          </div>
+        </BlurFade>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {DATA.openSourceProjects.map((p, i) => (
+            <BlurFade key={p.title} delay={D * 13 + i * 0.05} className="h-full">
+              <ProjectCard {...p} />
+            </BlurFade>
+          ))}
+        </div>
+        <BlurFade delay={D * 14}>
+          <div className="flex flex-wrap justify-center gap-2">
+            <ContactButton href="https://github.com/ostapyrih" icon={<Github className="size-4" />} label="Explore on GitHub" />
+            <ContactButton href="https://github.com/sponsors/ostapyrih" icon={<Heart className="size-4" />} label="Support my work" />
+          </div>
+        </BlurFade>
+      </section>
+
       {/* Contact */}
       <section className="flex flex-col items-center gap-3 text-center">
         <BlurFade delay={D * 14}>
@@ -162,13 +188,13 @@ function period(start: string, end: string) {
 function Avatar() {
   const [failed, setFailed] = useState(false);
   return failed ? (
-    <Initials text={DATA.initials} className="size-28 text-3xl" />
+    <Initials text={DATA.initials} className="size-24 shrink-0 text-3xl sm:size-28" />
   ) : (
     <img
       src={DATA.avatarUrl}
       alt={DATA.name}
       onError={() => setFailed(true)}
-      className="size-28 shrink-0 rounded-full border border-line object-cover"
+      className="block size-24 aspect-square shrink-0 rounded-full border border-line object-cover sm:size-28"
     />
   );
 }
@@ -199,7 +225,9 @@ function ResumeRow({
   return (
     <Wrapper {...(props as object)} className="group flex w-full gap-4 text-left">
       {logo ? (
-        <img src={logo} alt={name} className="size-12 shrink-0 rounded-full border border-line bg-soft object-contain" />
+        <div className={`grid size-12 shrink-0 place-items-center overflow-hidden rounded-full border border-line ${logo.endsWith("pjatk.png") ? "bg-soft" : logo.endsWith("ismart.png") ? "bg-white p-1.5" : "bg-white p-[7px]"}`}>
+          <img src={logo} alt={name} className="size-full object-contain" />
+        </div>
       ) : (
         <Initials text={name.slice(0, 1)} className="size-12 shrink-0" />
       )}
@@ -235,18 +263,26 @@ function ResumeRow({
   );
 }
 
-type Project = (typeof DATA.projects)[number];
+type Project = { title: string; href: string; image: string; dates: string; description: string; technologies: readonly string[]; links: readonly { type: string; href: string }[]; gallery?: readonly string[] };
 
-function ProjectCard({ title, href, image, dates, description, technologies, links }: Project) {
+function ProjectCard({ title, href, image, dates, description, technologies, links, gallery }: Project) {
   return (
     <div className="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-card transition hover:shadow-lg">
       <a href={href} target="_blank" rel="noreferrer" className="block overflow-hidden border-b border-line">
-        <img
-          src={image}
-          alt={`${title} screenshot`}
-          loading="lazy"
-          className="aspect-[16/10] w-full object-cover object-top transition duration-300 hover:scale-[1.03]"
-        />
+        {gallery ? (
+          <div className="flex aspect-[16/10] w-full items-center justify-center gap-3 overflow-hidden bg-soft px-3 py-2">
+            {gallery.map((src, i) => (
+              <img key={src} src={src} loading="lazy" alt={`${title} screenshot ${i + 1}`} className="h-full min-w-0 object-contain transition duration-300 hover:scale-[1.03]" />
+            ))}
+          </div>
+        ) : (
+          <img
+            src={image}
+            alt={title === "Arclet" ? "Arclet H1 hardware concept render" : `${title} screenshot`}
+            loading="lazy"
+            className="aspect-[16/10] w-full object-cover object-center transition duration-300 hover:scale-[1.03]"
+          />
+        )}
       </a>
       <div className="flex flex-1 flex-col gap-2 p-4">
         <div>
@@ -259,7 +295,7 @@ function ProjectCard({ title, href, image, dates, description, technologies, lin
             <SoftBadge key={t}>{t}</SoftBadge>
           ))}
         </div>
-        <div className="flex gap-1 pt-1">
+        <div className="flex flex-wrap gap-1 pt-1">
           {links.map((l) => (
             <a
               key={l.href}
